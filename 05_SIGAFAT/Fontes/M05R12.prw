@@ -172,6 +172,9 @@ TRCell():New(oVenProd,"VLR. LIQ"	,/*Tabela*/	,"Vlr. Liquido"		 			,PesqPict("SCK
 TRCell():New(oVenProd,"VLTBRUFRET"	,/*Tabela*/	,"VlrTot+IPI+Frete"	 			,PesqPict("SCK","CK_XVLTBRU")	,TamSx3("CK_XVLTBRU")[1]	,/*lPixel*/,{|| nVlBrFt	})		// Valor Total + IPI + Frete //#11288
 TRCell():New(oVenProd,"VLTXCARTAO"	,/*Tabela*/	,"Vl.Taxa Cartão 3%" 			,PesqPict("SCK","CK_XVLTBRU")	,TamSx3("CK_XVLTBRU")[1]	,/*lPixel*/,{|| nVTxCar})		// Valor Taxa Cartão //#11288
 TRCell():New(oVenProd,"VLTXCARTAO"	,/*Tabela*/	,"Cartão 3% + Vl.Br.+IPI+Frete" ,PesqPict("SCK","CK_XVLTBRU")	,TamSx3("CK_XVLTBRU")[1]	,/*lPixel*/,{|| nVlrTotC})		// Valor Total Cartão // #11288
+TRCell():New(oVenProd,"%VLRFRETE"	,/*Tabela*/	,"% Valor Frete"				,PesqPict("SCJ","CJ_XFRETE")	,TamSx3("CJ_XFRETE")[1]		,/*lPixel*/,{|| nPorcFre})		// % do Valor de Frete // #11671
+TRCell():New(oVenProd,"%VLRINST"	,/*Tabela*/	,"% Valor Instalação"			,PesqPict("SCJ","CJ_XINSTA")	,TamSx3("CJ_XINSTA")[1]		,/*lPixel*/,{|| nPorcIst})		// % do Valor de Instalação // #11671
+//TRCell():New(oVenProd,"VLR. DESC."	,/*Tabela*/	,"Desconto Total"				,PesqPict("SCK","CK_VALDESC")	,TamSx3("CK_VALDESC")[1]	,/*lPixel*/,{|| nVlDescT})		// Desconto Total // #11671
 
 Return(oReport)
 
@@ -210,6 +213,11 @@ Private cXcont		//#6227
 Private	cXtelco		//#6227
 Private	cXemcon		//#6227
 Private	cXconsu		//#6227
+Private nPorcFre	//#11671
+Private nPorcIst	//#11671
+Private nVlDesc		//#11671
+Private nVlDescL	//#11671
+//Private nVlDescT	//#11671
 
 
 //ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
@@ -229,9 +237,10 @@ dbSetOrder(1)			// Produto,Numero
 
 		SELECT 
 			CK_FILIAL,CK_ITEM,CK_PRODUTO,CK_UM,CK_QTDVEN,CK_PRCVEN,CK_VALOR,CK_TES,CK_CLIENTE,CK_LOJA,
-			CK_DESCONT,CK_NUM,CK_DESCRI,CK_PRUNIT,CK_CLASFIS,CK_DT1VEN,CK_XITEMP,CK_XVLUTAB,CK_XVLTBRU,CK_XACRESC,
+			CK_DESCONT,CK_NUM,CK_DESCRI,CK_PRUNIT,CK_CLASFIS,CK_DT1VEN,CK_XITEMP,CK_XVLUTAB,CK_XVLTBRU,CK_XACRESC,CK_VALDESC,
 			CK_XVLTIPI,CK_XALQPS2,CK_XVLTPS2,CK_XALQCF2,CK_XVLTCF2,CK_XALQICM,CK_XVLTICM,CK_XALQSOL,CK_XVLTSOL,CK_XVLTIMP,
-			CJ_EMISSAO,CJ_XFECENT,CJ_XTPVEN, CJ_XVEND1, CJ_XOBRAS, CJ_XTPVEN, CJ_XCONTAT, CJ_XTELCON, CJ_XEMCON, CJ_XCONSUL,
+			CJ_EMISSAO,CJ_XFECENT,CJ_XTPVEN, CJ_XVEND1, CJ_XOBRAS, CJ_XTPVEN, CJ_XCONTAT, CJ_XTELCON, CJ_XEMCON, CJ_XCONSUL, CJ_XFRETE,
+			CJ_XINSTA,
 			(SELECT SA3.A3_NOME  FROM %Table:SA3% SA3 WHERE SA3.A3_FILIAL = %xFilial:SA3% AND SA3.A3_COD = SCJ.CJ_XVEND1 AND SA3.D_E_L_E_T_ = '') AS NOMEVEN,
 			(SELECT SA3.A3_GEREN FROM %Table:SA3% SA3 WHERE SA3.A3_FILIAL = %xFilial:SA3% AND SA3.A3_COD = SCJ.CJ_XVEND1 AND SA3.D_E_L_E_T_ = '') AS CODGEN,
 			(SELECT MAX(R_E_C_N_O_) FROM %Table:ZA9% ZA9 WHERE ZA9.ZA9_FILIAL = %xFilial:ZA9% AND ZA9.ZA9_XNUMOR = SCK.CK_NUM AND ZA9.D_E_L_E_T_ = '') AS RECZA9,
@@ -302,7 +311,10 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 	cXObras		:= (cAliasQry)->CJ_XOBRAS
 	cXSubFam	:= Posicione("SB1",1,xFilial("SB1")+(cAliasQry)->CK_PRODUTO,"B1_XSUBFAM")
 	cXFamSgd	:= Posicione("SB1",1,xFilial("SB1")+(cAliasQry)->CK_PRODUTO,"B1_XFAMSGD")
-		
+	nPorcFre 	:= (cAliasQry)->CJ_XFRETE
+	nPorcIst	:= (cAliasQry)->CJ_XINSTA
+	nVlDesc		:= Posicione("SCJ",1,xFilial("SCJ") + (cAliasQry)->(CK_NUM + CK_CLIENTE + CK_LOJA),"CJ_DESC1") + Posicione("SCJ",1,xFilial("SCJ") + (cAliasQry)->(CK_NUM + CK_CLIENTE + CK_LOJA),"CJ_DESC2") + Posicione("SCJ",1,xFilial("SCJ") + (cAliasQry)->(CK_NUM + CK_CLIENTE + CK_LOJA),"CJ_DESC3") + Posicione("SCJ",1,xFilial("SCJ") + (cAliasQry)->(CK_NUM + CK_CLIENTE + CK_LOJA),"CJ_DESC4")
+			
 	
 	cXTpVenCod := AllTrim((cAliasQry)->CJ_XTPVEN)
 	If cXTpVenCod == "1"
@@ -441,7 +453,9 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 	nVlBrFt		:= (cAliasQry)->CK_XVLTBRU + SCJ->CJ_FRETE
 	nVTxCar		:= (nVlBrFt *3)/100
 	nVlrTotC	:= (nVTxCar+nVlBrFt)
-
+	nVlDescL	:= (cAliasQry)->CK_VALDESC
+	//nVlDescT	:= (nVlDescL + nVlDesc) 
+		
 	//cStatus     := (cAliasQry)->CJ_STATUS
     
 	cXStatus := AllTrim((cAliasQry)->CJ_STATUS) //#5035
