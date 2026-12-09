@@ -208,6 +208,8 @@ TRCell():New(oVenProd,"CANAL"       ,/*Tabela*/ ,"Canal do Cliente"	 ,PesqPict("
 TRCell():New(oVenProd,"LINHA"		,/*Tabela*/	,"Linha Produto"	 ,PesqPict("SB5","B5_XDSCLIN")	,TamSx3("B5_XDSCLIN")[1]    ,/*lPixel*/,{|| cLinha})		// Linha do Produto #10542
 TRCell():New(oVenProd,"ORCAMENTO"	,/*Tabela*/ ,"Orcamento"	 	 ,PesqPict("SC6","C6_NUMORC")	,TamSx3("C6_NUMORC")[1]     ,/*lPixel*/,{|| cNumOrc	})		// Numero do Orcamento #11296
 TRCell():New(oVenProd,"ARMAZEM"		,/*Tabela*/ ,"Armazem"			 ,PesqPict("SD2","D2_LOCAL")	,TamSx3("D2_LOCAL")[1]		,/*lPixel*/,{|| cLocal	})		// Armazém do Produto #11362
+TRCell():New(oVenProd,"CBS"			,/*Tabela*/ ,"CBS"			 	 ,PesqPict("SD2","D2_TOTAL")	,TamSx3("D2_TOTAL")[1]		,/*lPixel*/,{|| cCbs	})		// Valor de CBS #11717
+TRCell():New(oVenProd,"IBS"			,/*Tabela*/ ,"IBS"			 	 ,PesqPict("SD2","D2_TOTAL")	,TamSx3("D2_TOTAL")[1]		,/*lPixel*/,{|| cIbs	})		// Valor de IBS #11717
 
 Return(oReport)
 
@@ -372,10 +374,10 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 	cDescD2		:= (cAliasQry)->D2_DESC
 	cCustD2		:= (cAliasQry)->D2_CUSTO1
 	cTpTipo		:= (cAliasQry)->D2_TP
-	
+		
 					
 //    nVlContL    := (cAliasQry)->D2_VALBRUT - ((cAliasQry)->D2_VALICM + (cAliasQry)->D2_VALIPI + (cAliasQry)->D2_VALIMP6 + (cAliasQry)->D2_VALIMP5)
-    nVlContL    := (cAliasQry)->D2_VALBRUT - ((cAliasQry)->D2_VALICM + (cAliasQry)->D2_VALIPI +  (cAliasQry)->D2_ICMSRET + (cAliasQry)->D2_VALIMP6 + (cAliasQry)->D2_VALIMP5 + (cAliasQry)->D2_DIFAL+ (cAliasQry)->D2_VFCPDIF)
+//    nVlContL    := (cAliasQry)->D2_VALBRUT - ((cAliasQry)->D2_VALICM + (cAliasQry)->D2_VALIPI +  (cAliasQry)->D2_ICMSRET + (cAliasQry)->D2_VALIMP6 + (cAliasQry)->D2_VALIMP5 + (cAliasQry)->D2_DIFAL+ (cAliasQry)->D2_VFCPDIF) - (cIbs - cCbs)
 
     nBasICM     := (cAliasQry)->D2_BASEICM 
     nAlqICM     := (cAliasQry)->D2_PICM 
@@ -404,6 +406,9 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 	cAcresc1	:= POSICIONE('SD2',8,XFILIAL('SD2') + (cPedido + cItemPV),"cAcresC6")
 	cNumOrC6	:= SC6->C6_NUMORC
 	cNumOrc		:= SUBSTR(POSICIONE('SD2',8,XFILIAL('SD2') + (cPedido + cItemPV),"cNumOrC6"),1,6)
+	cCbs		:= POSICIONE("F2D", 2, xFilial("F2D") + SD2->D2_IDTRIB + Substr("IB0001",1,2), "F2D_VALOR")
+	cIbs		:= POSICIONE("F2D", 2, xFilial("F2D") + SD2->D2_IDTRIB + Substr("CB0001",1,2), "F2D_VALOR")
+	nVlContL    := SD2->D2_VALBRUT - (SD2->D2_VALICM + SD2->D2_VALIPI +  SD2->D2_ICMSRET + SD2->D2_VALIMP6 + SD2->D2_VALIMP5 + SD2->D2_DIFAL + SD2->D2_VFCPDIF)// - (cIbs + cCbs)
 
     
 	If lPosB5
