@@ -15,7 +15,7 @@ User Function M06A09()
 
 	Local _cCodCli	:= Space(TamSX3('E1_CLIENTE')[1])
 	Local _cLoja	:= Space(TamSX3('E1_LOJA')[1])
-	Local _cPedido  := Space(TamSX3('E1_PEDIDO')[1])
+	Local _cPedido  := SE1->E1_PEDIDO //Space(TamSX3('E1_PEDIDO')[1])
 	Local _cTipo	:= SE1->E1_TIPO
 
 	If  !(_cTipo $ "RA |CRA")
@@ -23,8 +23,15 @@ User Function M06A09()
 		Return Nil
 	EndIf
 
+	/*
 	If SE1->E1_CLIENTE <> "030000" 
 		MsgInfo('Não é permitida efetuar a troca de cliente já identificado.','Atenção!')
+		Return Nil
+	EndIf
+	*/
+  
+	If !EMPTY(SE1->E1_PEDIDO) 
+		MsgInfo('Titulo já com pedido informado! Não é permitida efetuar a alteração.','Atenção!')
 		Return Nil
 	EndIf
 
@@ -64,7 +71,7 @@ Private CITEMD  := ""
 Private CITEMC  := ""
 Private NVALCTB := 0
 
-If M06EValid(_cCodCli,_cLoja,_cTipo)
+If M06EValid(_cCodCli,_cLoja,_cTipo,_cPedido)
 
 	SA1->(dbSetOrder(1))
 	SA1->(dbGoTop())
@@ -175,7 +182,7 @@ RESTAREA(_aAreaATU)
 
 Return _lRet
 
-Static Function M06EValid(_cCodCli,_cLoja,_cTipo)
+Static Function M06EValid(_cCodCli,_cLoja,_cTipo,_cPedido)
 	Local _lRet := .T.
 
 	If Empty(_cCodCli)
@@ -183,10 +190,10 @@ Static Function M06EValid(_cCodCli,_cLoja,_cTipo)
 		_lRet := .F.
 	EndIf
 
-	If _lRet .And. ( _cCodCli = "030000" .Or. (SE1->E1_CLIENTE <> "030000" .And. SE1->E1_CLIENTE <> _cCodCli) )
+	/*If _lRet .And. ( _cCodCli = "030000" .Or. (SE1->E1_CLIENTE <> "030000" .And. SE1->E1_CLIENTE <> _cCodCli) )
 		MsgInfo('Não é permitida efetuar a troca de cliente já identificado.','Atenção!')
 		Return Nil
-	EndIf
+	EndIf*/
 
 	If _lRet
 		SA1->(DbSetOrder(1))
@@ -197,6 +204,22 @@ Static Function M06EValid(_cCodCli,_cLoja,_cTipo)
 			_lRet := .F.
 		EndIf
 	EndIf
+
+	If _lRet .And. !Empty(_cPedido)
+		
+		SC5->(DbSetOrder(1))
+		If !SC5->(DbSeek( xFilial('SC5') + _cPedido))
+			MsgInfo('Pedido não encontrado !','Atenção')
+			_lRet := .F.
+		Else
+			If _cCodCli+_cLoja <> SC5->C5_CLIENTE+SC5->C5_LOJACLI
+				MsgInfo("Cliente/Loja "+_cCodCli+_cLoja+" Informado diferente do Cliente/Loja do pedido "+SC5->C5_CLIENTE+SC5->C5_LOJACLI+" !",'Atenção')
+				_lRet := .F.
+			EndIf
+		EndIf
+
+	EndIf
+
 Return _lRet
 
 
