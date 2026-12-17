@@ -331,14 +331,15 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 
 		
 	If lPosA1
-		//cNomeCli    := SA1->A1_NOME
+		cNomeCli    := SA1->A1_NOME
 		cXrede	    := SA1->A1_XREDE
 		cXsegm      := SA1->A1_XSEGM
 		cTpCli		:= SA1->A1_TIPO
 		//cCanal		:= SA1->A1_XCANAL
+		cRegiao		:= SA1->A1_DSCREG 
 	Else
         cNomeCli    := ""
-        //cRegiao     := ""
+        cRegiao     := ""
 		cXrede	    := SA1->A1_XREDE
 		cXsegm      := SA1->A1_XSEGM
 		cTpCli		:= SA1->A1_TIPO
@@ -476,8 +477,8 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
         nPrcTab     := POSICIONE('DA1',2,XFILIAL('DA1') + (cAliasQry)->D2_COD + SC5->C5_TABELA,'DA1_PRCVEN')
 		cReddes		:= POSICIONE("ZA6",1,XFILIAL("ZA6")+SA1->A1_XREDE,"ZA6_DESC")                                                                    
 		cSegmde		:= POSICIONE("ZA8",1,xFilial("ZA8")+SA1->A1_XSEGM,"ZA8_DESC")
-		cRegiao     := Posicione("SA1",1,xFilial("SA1")+(SC5->C5_CLIENTE + SC5->C5_LOJACLI),"A1_DSCREG")
-		cNomeCli	:= Posicione("SA1",1,xFilial("SA1")+(SC5->C5_CLIENTE + SC5->C5_LOJACLI),"A1_NOME")
+		//cRegiao     := Posicione("SA1",1,xFilial("SA1")+(SC5->C5_CLIENTE + SC5->C5_LOJACLI),"A1_DSCREG")
+		//cNomeCli	:= Posicione("SA1",1,xFilial("SA1")+(SC5->C5_CLIENTE + SC5->C5_LOJACLI),"A1_NOME")
 				
         
         If cTpCli == 'F'
@@ -548,6 +549,9 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
 	Else
         nComiss     := 0
         nComis2     := 0
+		nComis3		:= 0
+		nComis4		:= 0
+		nComis5		:= 0
         nPrcTab     := 0
         nValInst    := 0
         nPerInst    := 0
@@ -565,7 +569,27 @@ While !oReport:Cancel() .And. !(cAliasQry)->(Eof())
         cXTpVen  	:= ""
         cCodTab     := ""
         cDescTab    := ""
-    Endif    	
+		cDesc1 		:= ""
+		cDesc2		:= ""
+		cDesc3		:= ""
+		cDesc4		:= ""
+		cAcresc		:= 0
+		cAcresc2	:= 0
+		cFretePed	:= 0	
+        cAtuEst     := ""
+        cCanal      := ""
+        cTpCli      := ""
+        cNomVend    := ""
+		cNomGer     := ""
+        cNoVend2    := ""
+		cNoVend3	:= ""
+		cNoVend4	:= ""
+		cNoVend5	:= ""
+        cDescTab    := ""
+        nPrcTab     := 0
+		cReddes		:= ""                                                                
+		cSegmde		:= ""
+	Endif    	
     
 	cXSubFam	:= Posicione("SB1",1,xFilial("SB1")+(cAliasQry)->D2_COD,"B1_XSUBFAM")
 	cXFamSgd	:= Posicione("SB1",1,xFilial("SB1")+(cAliasQry)->D2_COD,"B1_XFAMSGD")
