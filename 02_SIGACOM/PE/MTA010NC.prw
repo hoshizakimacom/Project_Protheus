@@ -8,7 +8,7 @@ User Function MTA010NC()
     AAdd( aCpoNC, 'B1_CUSTD' )
     AAdd( aCpoNC, 'B1_MSBLQL' )
     AAdd( aCpoNC, 'B1_XINMETR' )
-    AAdd( aCpoNC, 'B1_XURL' )
+    //AAdd( aCpoNC, 'B1_XURL' )
     AAdd( aCpoNC, 'B1_XFCICOD' )
     AAdd( aCPoNC, 'B1_TIPO' )
     AAdd( aCPoNC, 'B1_XITDESE') //#4347
