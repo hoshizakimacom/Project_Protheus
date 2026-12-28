@@ -17,7 +17,22 @@ User Function M04E06()
 
 Local cTitulo	:= "Etiqueta Inventário"
 Private aDados := {}
+Private cCBOORIGEM := "   "
 
+/*
+M04E06    	01	Produto De ?                  		C	15
+M04E06    	02	Produto Ate ?                 		C	15
+M04E06    	03	Local De ?                    		C	2
+M04E06    	04	Local Ate ?                   		C	2
+M04E06    	05	Quanto a Saldo em Estoque ?   		N	1
+M04E06    	06	Quanto a Endereço ?           		N	1
+M04E06    	07	Ano Mês Referencia ?          		C	7
+M04E06    	08	Endereço De ?                 		C	8
+M04E06    	09	Endereço Ate ?                		C	8
+M04E06    	10	Ficha De ?                    		C	7
+M04E06    	11	Ficha Ate ?                   		C	7
+M04E06      12  Tipo(s)?                            C   99  -> X1_VALID Vazio() .Or. A295Tipo()
+*/
 cPerg := PADR("M04E06",LEN(SX1->X1_GRUPO))
 
 If !Pergunte(cPerg)
@@ -114,6 +129,9 @@ cQry += " FROM "+RetSqlName("SB1")+" SB1, "+RetSqlName("SB2")+" SB2 " +cEOL
 cQry += " WHERE B1_FILIAL = '"+xFilial("SB1")+"'"+cEOL
 cQry += " AND B1_COD BETWEEN '"+mv_par01+"' AND '"+mv_par02+"' "+cEOL
 cQry += " AND B1_TIPO IN ('BN','EM','ME','MI','MP','PA','PI','PP','MF') "+cEOL
+If !EMPTY(MV_PAR12)
+	cQry += " AND B1_TIPO IN "+FormatIn(MV_PAR12,";")+cEOL
+EndIf
 cQry += " AND SB1.D_E_L_E_T_ <> '*' "+cEOL
 
 cQry += " AND B2_FILIAL = '"+xFilial("SB2")+"'"+cEOL
@@ -402,7 +420,7 @@ For nX := 1 to Len(aDados)
 		nLinCodB  := 6.2
 
 		// PRIMEIRO BLOCO
-		oPrinter:Say(nLinha+20,nCol+90,"Inventário "+RIGHT(mv_par07,4),oFont16N)
+		oPrinter:Say(nLinha+20,nCol+90,"Inventário "+RIGHT(mv_par07,4)+IIF(!EMPTY(cCBOORIGEM)," ("+cCBOORIGEM+")",""),oFont16N)
 //		oPrinter:SayBitmap(nLinha+7,nCol+303, "\system\Logo_Macom.bmp", 45,35) //  71,190
 		oPrinter:SayBitmap(nLinha+13,nCol+270, "\system\Logo_Macom.bmp", 67,32) //  71,190
 
@@ -654,6 +672,8 @@ If lCriaCB0
 	CB0->CB0_CODPRO := cProduto
 	CB0->CB0_LOCAL  := cLocal
 	CB0->CB0_LOCALI := cEndere
+	CB0->CB0_ORIGEM := cCBOORIGEM
+	CB0->CB0_USUARI := RetCodUsr()
 	MsUnLock()
 Else
 //	RecLock("CB0",.F.)
@@ -664,3 +684,76 @@ EndIf
 RestArea(aArea)
 
 Return(cCodFicha)
+
+
+/*ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
+±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+±±ÉÍÍÍÍÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍËÍÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍËÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍÍÍÍ»±±
+±±ºPrograma  ³ M04E06a  ºAutor  ³ Montes             º Data ³  03/12/26   º±±
+±±ÌÍÍÍÍÍÍÍÍÍÍØÍÍÍÍÍÍÍÍÍÍÊÍÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÊÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍ¹±±
+±±ºDesc.     ³ Etiqueta Inventário Avulsa                                 º±±
+±±ÌÍÍÍÍÍÍÍÍÍÍØÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ¹±±
+±±ºUso       ³ Macom                                                      º±±
+±±ÈÍÍÍÍÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ¼±±
+±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß*/
+User Function M04E06A()
+
+Local aPergs     := {}
+
+Private cCBOORIGEM := "AVU"
+Private cTitulo    := "Inclusão de Etiqueta Avulsa de Inventário"
+Private aDados     := {}
+Private aRetPar    := {}
+
+Aadd(aPergs, {1, "Armazem"                ,REPLICATE(' ',TAMSX3("CB0_LOCAL")[1]),"@X","","NNR","",20,.T.})      //1
+Aadd(aPergs, {1, "Produto"                ,REPLICATE(' ',TAMSX3("CB0_CODPRO")[1]),"@X","","SB1","",60,.T.})     //2
+Aadd(aPergs, {1, "Endereço"               ,REPLICATE(' ',TAMSX3("CB0_LOCALIZ")[1]),"@X","","SBE","",60,.F.})    //3
+
+While .T.
+
+    aDados  := {}
+	aRetPar := {}
+
+	If !ParamBox(aPergs, cTitulo, @aRetPar,/*bOk*/,/*aButtons*/,/*lCentered*/,/*nPOSX*/,/*nPOSY*/,/*oDlgWIzard*/,/*cLoad*/,.F./*lCanSave*/,.F./*lUserSave*/)
+		Exit 
+	EndIf
+
+	Pergunte("M04E06",.F.)
+	MV_PAR01 := aRetPar[2] 	//Produto De ?
+	MV_PAR02 := aRetPar[2] 	//Produto Ate ?
+	MV_PAR03 := aRetPar[1] 	//Local De ?
+	MV_PAR04 := aRetPar[1] 	//Local Ate ?
+	MV_PAR05 := 3 			//Quanto a Saldo em Estoque ?
+	MV_PAR06 := 3 			//Quanto a Endereço ?
+	MV_PAR07 := STRZERO(MONTH(dDataBase),2)+"/"+STRZERO(YEAR(dDataBase),4) 	//Ano Mês Referencia ?
+	MV_PAR08 := aRetPar[3] 	//Endereço De ?
+	MV_PAR09 := aRetPar[3] 	//Endereço Ate ?
+	MV_PAR10 := SPACE(TAMSX3("CB0_CODETI")[1]) //Ficha De ?
+	MV_PAR11 := SPACE(TAMSX3("CB0_CODETI")[1]) //Ficha Ate ?
+	MV_PAR12 := SPACE(99)   // Tipos ? 
+
+	dbSelectArea("SB2")
+	dbSetOrder(1)
+	If !dbSeek(xFilial("SB2")+MV_PAR01+MV_PAR03)
+		CriaSB2(MV_PAR01,MV_PAR03)
+	EndIf
+
+	dbSelectArea("SBF")
+	dbSetOrder(1)
+	If !dbSeek(xFilial("SBF")+MV_PAR01+MV_PAR03+MV_PAR08)
+		RecLock("SBF",.T.)
+		SBF->BF_FILIAL  := xFilial("SBF")
+		SBF->BF_PRODUTO := MV_PAR01
+		SBF->BF_LOCAL   := MV_PAR03
+		SBF->BF_LOCALIZ := MV_PAR08
+		MsUnLock()
+	EndIf
+
+	Processa({|| M04E06QRY() },cTitulo,"Buscando Dados...")
+
+	Processa({|| M04E06IMP() },cTitulo,"Imprimindo...")
+
+EndDo
+
+Return Nil

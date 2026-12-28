@@ -168,24 +168,39 @@ While !FT_FEOF()
 	cLocal     := AllTrim(aCampos[06])
 	cDocumento := AllTrim(aCampos[07])
 	cDataInv   := Ctod(AllTrim(aCampos[08]))
+
+
+	//Tratamento para cCodEnd, retirar carateres especiais e adicionar espacos ao final
+	cCodEnd    := STRTRAN(cCodEnd,CHR(160)," ")
+	cCodEnd    := PADR(cCodEnd,TAMSX3("B7_LOCALIZ")[1])
+
 	
 	//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 	//³ Busca e Valida produto MP. ³
 	//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
-	dbSelectArea("SB1")
-	dbSetOrder(1)
-	If Empty(cCodProd) .And.  !lPrimLinha
-		MsgStop(OemToAnsi("Código de Produto em Branco ! Código : ")+cCodProd)
-		Aadd(aLog,"Código de Produto em Branco. Código : "+cCodProd)
-		FT_FSKIP()
-		Loop
+	If !lPrimLinha
+		dbSelectArea("SB1")
+		dbSetOrder(1)
+		If Empty(cCodProd) .And.  !lPrimLinha
+			MsgStop(OemToAnsi("Código de Produto em Branco ! Código : ")+cCodProd)
+			Aadd(aLog,"Código de Produto em Branco. Código : "+cCodProd)
+			FT_FSKIP()
+			Loop
 
-	ElseIf !lPrimLinha .And. !dbSeek(xFilial("SB1")+cCodProd)
-		MsgStop(OemToAnsi("Código de Produto não encontrado, solicitar inclusão ao Depto de Cadastro.. Código : ")+cCodProd)
-		Aadd(aLog,"Codigo da Produto não encontrado .. Código : "+cCodProd)
-		FT_FSKIP()
-		Loop
+		ElseIf !lPrimLinha .And. !dbSeek(xFilial("SB1")+cCodProd)
+			MsgStop(OemToAnsi("Código de Produto não encontrado, solicitar inclusão ao Depto de Cadastro.. Código : ")+cCodProd)
+			Aadd(aLog,"Codigo da Produto não encontrado .. Código : "+cCodProd)
+			FT_FSKIP()
+			Loop
 
+		EndIf
+
+		If  Localiza(SB1->B1_COD) .And. !EMPTY(cCodEnd) .And. !dbSeek(xFilial("SBE")+cLocal+cCodEnd)
+			MsgStop(OemToAnsi("Endereço informado não cadastrado.. Endereço : ")+cCodEnd)
+			Aadd(aLog,"Endereço informado não cadastrado.. Endereço : "+cCodEnd)
+			FT_FSKIP()
+			Loop
+		EndIf
 	EndIf
 	
 	//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
